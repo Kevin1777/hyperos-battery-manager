@@ -9,6 +9,7 @@ import queue
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import xml.etree.ElementTree as ET
@@ -26,6 +27,12 @@ SHORT = ['无限制', '智能限制', '后台超过10分钟关闭', '禁止后�
 
 class DeviceLockedError(RuntimeError):
     pass
+
+
+def blue_tick_score(image):
+    pixels = image.convert('RGB').tobytes()
+    return sum(1 for r,g,b in zip(pixels[0::3],pixels[1::3],pixels[2::3])
+               if b > 150 and g > 75 and b > r + 65 and b > g + 25 and r < 150)
 
 
 class BatteryDevice:
@@ -115,8 +122,7 @@ class BatteryDevice:
             for tier, (bounds, _) in options.items():
                 x1, y1, x2, y2 = bounds
                 crop = im.crop((max(x1, int(im.width * .85)), y1, min(x2, im.width), min(y2, im.height)))
-                scores[tier] = sum(1 for r, g, b in crop.getdata()
-                                   if b > 150 and g > 75 and b > r + 65 and b > g + 25 and r < 150)
+                scores[tier] = blue_tick_score(crop)
             checked = [t for t, count in scores.items() if count >= 20]
         if len(checked) != 1:
             raise RuntimeError('无法可靠读取当前档位，已停止。手机需使用可识别的系统配色。')
@@ -606,6 +612,9 @@ def gui(check=False, resume_request=None, serial=None):
 
 
 def main():
+    for stream in (sys.stdout,sys.stderr):
+        if stream is not None and hasattr(stream,'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--serial')
     p.add_argument('--package')

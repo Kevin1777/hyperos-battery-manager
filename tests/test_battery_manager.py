@@ -93,6 +93,12 @@ class ManagerTests(unittest.TestCase):
         self.assertEqual(len(restored),1)
         self.assertEqual(restored[0]['tier'],1)
 
+    def test_blue_tick_detection_uses_supported_pixel_access(self):
+        from PIL import Image
+        self.assertEqual(bm.blue_tick_score(Image.new('RGB',(5,5),'white')),0)
+        self.assertEqual(bm.blue_tick_score(Image.new('RGB',(5,5),(66,133,255))),25)
+        self.assertEqual(bm.blue_tick_score(Image.new('RGB',(5,5),(200,40,40))),0)
+
 
 if __name__=='__main__':
     unittest.main()
